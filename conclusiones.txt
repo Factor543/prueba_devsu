@@ -1,0 +1,251 @@
+============================================================
+CONCLUSIONES - PRUEBA TECNICA DEVSU
+Modulos: E2E (SauceDemo) + API (Petstore Mascotas)
+Autor: Diego Ñañez
+============================================================
+
+
+1. DECISIONES TECNICAS
+------------------------------------------------------------
+
+1.1. Eleccion de Playwright sobre las opciones sugeridas
+
+   La prueba sugeria Serenity / Cypress / Selenium para E2E
+   y Karate / Cypress para API. Se opto por Playwright por
+   tres razones:
+
+   - APIRequestContext nativo. El mismo runner cubre E2E y
+     API. Un solo package.json, un solo reporte, una sola
+     sintaxis de assertions.
+   - Auto-waiting integrado. Reduce los wait/sleep explicitos
+     que generan flakiness en Selenium.
+   - TypeScript estricto. Payloads tipados (Pet, BuyerInfo)
+     que dan errores en compilacion.
+
+   Los criterios de evaluacion (claridad, mantenibilidad,
+   reportes) los cumple cualquiera de las herramientas. La
+   decision fue de scope: minimizar dependencias.
+
+1.2. Un solo playwright.config.ts con dos projects
+
+   En lugar de dos configs o dos repos:
+
+   - project "e2e": testDir tests/e2e, Chromium con
+     viewport 1280x720, testIdAttribute "data-test".
+   - project "api": testDir tests/api, sin navegador,
+     baseURL terminado con barra.
+
+   Ejecucion aislada: `npx playwright test --project=e2e`
+   o `--project=api`. Sin flags corre los dos.
+
+1.3. Selectores centralizados por tipo de elemento
+
+   En lugar de declarar locators dentro de cada Page (que
+   genera duplicacion cuando el mismo input aparece en
+   varias vistas), los selectores viven agrupados por tipo:
+
+   - Buttons.ts: login, cartLink, checkout, continue, finish
+   - Fields.ts: username, password, firstName, lastName,
+     postalCode
+   - Alerts.ts: error, completeHeader, completeText
+   - Containers.ts: title, cartItems, cartBadge
+
+   Una clase facade en selectors/index.ts agrupa todo. Las
+   Pages extienden esa clase, asi heredan this.Buttons.X,
+   this.Fields.Y, etc.
+
+1.4. getByTestId con testIdAttribute personalizado
+
+   SauceDemo expone data-test (no data-testid). Para usar
+   getByTestId() nativo, se configura testIdAttribute en
+   el project e2e:
+
+      testIdAttribute: 'data-test'
+
+   Esto evita escribir page.locator('[data-test="..."]')
+   en cada lugar y mantiene los selectores resistentes a
+   cambios de estilo o estructura HTML.
+
+1.5. Mock data con Faker
+
+   En el spec de API el ID, nombre y categoria de la
+   mascota se generan con @faker-js/faker. Beneficios:
+
+   - Sin colisiones entre ejecuciones simultaneas.
+   - Cada corrida prueba con data distinta, mejorando
+     cobertura defensiva.
+   - El nombre inicial y el actualizado se exponen como
+     annotations en el reporte, asi se pueden validar
+     manualmente en Swagger UI.
+
+
+2. HALLAZGOS DURANTE EL DESARROLLO
+------------------------------------------------------------
+
+2.1. Bug de resolucion de URL en el modulo API
+
+   Configurar baseURL como 'https://petstore.swagger.io/v2'
+   (sin barra final) y usar paths con barra inicial ('/pet')
+   resulta en 'https://petstore.swagger.io/pet', sin el
+   '/v2'. Es la regla WHATWG de resolucion de URLs: un path
+   absoluto reemplaza el path completo del baseURL.
+
+   Sintoma: la API devolvia HTML 404 en lugar de JSON.
+
+   Diagnostico: el test negativo de GET con ID inexistente
+   pasaba como falso positivo porque la URL mal armada
+   tambien devolvia 404, pero por la razon equivocada.
+
+   Solucion: baseURL terminado con '/' y paths sin '/'
+   inicial.
+
+2.2. Consistencia eventual en Petstore
+
+   La API publica de Petstore tiene latencia entre POST y
+   GET. Una lectura inmediata despues de una escritura
+   puede devolver 404 hasta que el sistema propaga el
+   cambio.
+
+   Solucion: helpers con reintentos (5 intentos, 1-1.5s
+   entre cada uno) que ademas validan el Content-Type para
+   filtrar respuestas HTML de errores transitorios del
+   gateway.
+
+2.3. findByStatus retorna miles de mascotas
+
+   La consulta GET /pet/findByStatus?status=sold devuelve
+   todas las mascotas que cualquier usuario ha marcado
+   como "sold" en la API publica. El test no valida un
+   contenido exacto sino que:
+
+   - El array no este vacio.
+   - Todas las mascotas tengan el status pedido.
+   - Si la mascota propia aparece, sus datos sean los
+     esperados.
+
+   Una validacion estricta del contenido seria fragil.
+
+2.4. SauceDemo es estable para E2E
+
+   Los data-test publicados por SauceDemo son consistentes
+   y los flujos son deterministicos. No fue necesario
+   ningun waitFor explicito gracias al auto-waiting de
+   Playwright.
+
+2.5. Validacion del cambio Add to cart / Remove
+
+   El boton de cada producto cambia su data-test entre
+   "add-to-cart-{slug}" y "remove-{slug}". No es solo un
+   cambio de texto, es un elemento distinto. El test que
+   valida este flujo verifica visibilidad y texto en
+   ambos estados.
+
+
+3. POM CON HERENCIA
+------------------------------------------------------------
+
+Cada Page extiende la clase Locators del barrel
+selectors/index.ts:
+
+   export class Login extends Locators {
+     constructor(page: Page) {
+       super(page);
+       ...
+     }
+     async login(creds) {
+       await this.Fields.username.fill(creds.username);
+       await this.Buttons.login.click();
+     }
+   }
+
+Esto permite:
+
+   - Acceder a cualquier selector via this.Buttons.X
+   - Mantener cada Page con lo necesario (solo URLs y logica)
+   - Reutilizar selectores entre Pages sin duplicar codigo
+
+Los Page Objects se inyectan como fixtures de Playwright
+en el index.ts raiz, asi los specs los reciben en la
+desestructuracion:
+
+   test('compra completa', async ({ login, cart, ... }) => {})
+
+
+4. ASERCIONES CON MENSAJES PERSONALIZADOS
+------------------------------------------------------------
+
+Cada expect() incluye un mensaje custom como segundo
+parametro:
+
+   await expect(
+     inventory.Containers.title,
+     'El titulo de la pagina no coincide con "Products"'
+   ).toHaveText('Products');
+
+Cuando una asercion falla, el reporte muestra el mensaje
+antes del diff. Acelera el diagnostico, especialmente
+util si la suite la corre otra persona.
+
+Antes de cada accion (fill, click) hay un expect.toBeVisible()
+sobre el mismo elemento. Esto fuerza el auto-waiting de
+Playwright y falla con mensaje claro si el elemento no
+aparece.
+
+
+5. ESCENARIOS NEGATIVOS EN API
+------------------------------------------------------------
+
+Ademas de los 4 casos positivos pedidos por la consigna,
+se agregaron dos casos negativos:
+
+   - GET de un ID que no existe debe retornar 404.
+   - POST con body vacio debe retornar 4xx/5xx.
+
+No son obligatorios pero son buena practica para
+testing de APIs. Tambien fueron utiles para confirmar
+que el bug de baseURL estaba resuelto.
+
+
+6. REPORTES Y EVIDENCIAS
+------------------------------------------------------------
+
+El reporte HTML de Playwright se genera tras cada
+ejecucion. Incluye:
+
+   - Cada test con sus steps anidados
+   - Annotations (PET_ID, PET_NAME, PET_CATEGORY en API)
+   - Attachments en API: payload enviado, response-meta
+     (status, headers, URL), response-body parseado
+   - Traces, screenshots y videos en  las ejecuciones E2E
+
+Para abrirlo:
+
+   npx playwright show-report
+
+
+7. CHECKLIST DE CRITERIOS
+------------------------------------------------------------
+
+E2E (SauceDemo, Opcion 2):
+   1 Login con standard_user / secret_sauce
+   2 Dos productos agregados al carrito
+   3 Carrito visualizado y validado
+   4 Formulario de checkout completado
+   5 Mensaje "Thank you for your order!" confirmado
+
+API (Petstore Mascotas, Opcion 2):
+   1 POST /pet - mascota anadida
+   2 GET /pet/{id} - consultada por ID
+   3 PUT /pet - nombre y status actualizados a "sold"
+   4 GET /pet/findByStatus - consultada por estatus
+
+Entregables:
+   Scripts (tests/e2e + tests/api)
+   Reportes HTML generados al ejecutar
+   README.md y readme.txt con instrucciones
+   conclusiones.txt
+   package.json + tsconfig.json + playwright.config.ts
+
+============================================================
+FIN
+============================================================
