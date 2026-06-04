@@ -74,9 +74,9 @@ prueba_devsu/
 ## Instalación
 
 ```bash
-git clone <URL_DEL_REPO>
+git clone <https://github.com/Factor543/prueba_devsu.git>
 cd prueba_devsu
-npm install
+npm install 
 npx playwright install chromium
 ```
 

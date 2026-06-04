@@ -30,7 +30,7 @@ INSTALACIÓN
 
 1. Clonar el repositorio:
 
-      git clone <URL_DEL_REPO>
+      git clone <https://github.com/Factor543/prueba_devsu.git>
       cd prueba_devsu
 
 2. Instalar las dependencias:
