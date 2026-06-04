@@ -1,21 +1,22 @@
 ============================================================
-PRUEBA TECNICA DEVSU
-Modulos: E2E (SauceDemo) + API (Petstore Mascotas)
-Autor: Diego Nanez
+PRUEBA TÉCNICA DEVSU
+Módulos: E2E (SauceDemo) + API (Petstore Mascotas)
+Autor: Diego Ñañez
 ============================================================
+
 
 CONTENIDO
 ------------------------------------------------------------
-   - tests/e2e/saucedemo.spec.ts  Flujo de compra E2E
-   - tests/api/petstore.spec.ts   CRUD de mascotas
-   - pages/                       Page Objects (POM)
-   - selectors/                   Selectores centralizados
-   - index.ts                     Fixtures de Playwright
-   - playwright.config.ts         Config con 2 projects
-   - package.json                 Dependencias y scripts
-   - tsconfig.json                Config de TypeScript
-   - README.md                    Documentacion extendida
-   - conclusiones.txt             Hallazgos y decisiones
+   - tests/e2e/saucedemo.spec.ts   Flujo de compra E2E
+   - tests/api/petstore.spec.ts    CRUD de mascotas
+   - pages/                        Page Objects (POM)
+   - selectors/                    Selectores centralizados
+   - index.ts                      Fixtures de Playwright
+   - playwright.config.ts          Config con 2 projects
+   - package.json                  Dependencias y scripts
+   - tsconfig.json                 Config de TypeScript
+   - README.md                     Documentación extendida
+   - conclusiones.txt              Hallazgos y decisiones
 
 
 REQUISITOS
@@ -24,7 +25,7 @@ REQUISITOS
    - npm 9 o superior
 
 
-INSTALACION
+INSTALACIÓN
 ------------------------------------------------------------
 
 1. Clonar el repositorio:
@@ -41,18 +42,18 @@ INSTALACION
       npx playwright install chromium
 
 
-EJECUCION
+EJECUCIÓN
 ------------------------------------------------------------
 
-Correr ambos modulos (E2E + API):
+Correr ambos módulos (E2E + API):
 
       npm test
 
-Solo el modulo E2E (SauceDemo):
+Solo el módulo E2E (SauceDemo):
 
       npm run test:e2e
 
-Solo el modulo API (Petstore):
+Solo el módulo API (Petstore):
 
       npm run test:api
 
@@ -60,11 +61,11 @@ Solo el modulo API (Petstore):
 REPORTE HTML
 ------------------------------------------------------------
 
-Tras la ejecucion, abrir el reporte navegable con:
+Tras la ejecución, abrir el reporte navegable con:
 
       npm run report
 
-   o tambien:
+   o también:
 
       npx playwright show-report
 
@@ -76,42 +77,42 @@ El reporte se sirve en http://localhost:9323 e incluye:
    - Traces, screenshots y videos en caso de fallo
 
 
-CASOS CUBIERTOS - E2E (Opcion 2: SauceDemo)
+CASOS CUBIERTOS - E2E (Opción 2: SauceDemo)
 ------------------------------------------------------------
 
 Flujo principal (5 tests):
-   1. Autenticacion con standard_user / secret_sauce
+   1. Autenticación con standard_user / secret_sauce
    2. Agregar dos productos al carrito (badge a 2)
    3. Visualizar el carrito con los productos
    4. Completar formulario de checkout
    5. Finalizar la compra hasta "Thank you for your order!"
 
 Validaciones adicionales (3 tests):
-   - Badge se actualiza al agregar y remover productos
-   - Boton alterna entre "Add to cart" y "Remove"
-   - El cambio del boton es independiente entre productos
+   - El badge se actualiza al agregar y remover productos
+   - El botón alterna entre "Add to cart" y "Remove"
+   - El cambio del botón es independiente entre productos
 
 
-CASOS CUBIERTOS - API (Opcion 2: Petstore Mascotas)
+CASOS CUBIERTOS - API (Opción 2: Petstore Mascotas)
 ------------------------------------------------------------
 
 CRUD principal (4 tests serializados):
-   1. POST /pet - anadir una mascota
+   1. POST /pet - añadir una mascota
    2. GET /pet/{id} - consultar la mascota por ID
    3. PUT /pet - actualizar nombre y status a "sold"
    4. GET /pet/findByStatus?status=sold - buscar por estatus
 
 Validaciones negativas (2 tests):
-   - GET de ID inexistente retorna 404
-   - POST con body vacio retorna 4xx/5xx
+   - GET de un ID inexistente retorna 404
+   - POST con body vacío retorna 4xx/5xx
 
 
 NOTAS
 ------------------------------------------------------------
 
-   - Los datos de las mascotas (ID, nombre, categoria) se
-     generan dinamicamente con @faker-js/faker en cada
-     ejecucion, asi se evitan colisiones entre runs.
+   - Los datos de las mascotas (ID, nombre, categoría) se
+     generan dinámicamente con @faker-js/faker en cada
+     ejecución, así se evitan colisiones entre corridas.
 
    - Para validar manualmente la mascota creada en
      Petstore, copiar el PET_ID que aparece en las

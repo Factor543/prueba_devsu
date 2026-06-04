@@ -11,7 +11,7 @@ type Pet = {
   tags?: { id: number; name: string }[];
 };
 
-// IDs y nombres dinámicos por ejecucion para evitar colisiones entre runs.
+// IDs y nombres dinámicos por ejecución para evitar colisiones entre corridas.
 const PET_ID = faker.number.int({ min: 1_000_000, max: 9_999_999 });
 const PET_NAME_INITIAL = faker.animal.dog();
 const PET_NAME_UPDATED = `${PET_NAME_INITIAL} ${faker.person.lastName()}`;

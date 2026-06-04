@@ -1,3 +1,7 @@
+## Autor
+
+Diego Ñañez
+
 # Prueba Técnica Devsu — Automatización E2E + API
 
 Proyecto que resuelve los dos ejercicios de la prueba técnica en un mismo repositorio:
@@ -171,7 +175,3 @@ Tras ejecutar, se generan:
 Cada test API tiene además attachments con el `payload` enviado, la `response-meta` (status, headers, URL) y el `response-body` parseado. Permite revisar lo que envió y recibió la API sin re-ejecutar nada.
 
 ---
-
-## Autor
-
-Diego Ñañez
